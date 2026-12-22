@@ -7,7 +7,8 @@ const flattenObject = require("../utils/flattenObject");
  * Feature 6: Getting the list of all starred restaurants.
  */
 router.get("/", async (_req, res) => {
-  const { data } = await supabaseProvider.from("starred_restaurants").select(`
+  const { data, error } = await supabaseProvider.from("starred_restaurants")
+    .select(`
 		id,
 		comment,
 		restaurants (
@@ -16,6 +17,10 @@ router.get("/", async (_req, res) => {
 		)
 	`);
 
+  if (error) {
+    console.error(error);
+    return;
+  }
   // Flatten the data. We are doing this because the database will return a nested structure.
   // For demo purposes, we change the structure to make it easier to handle on the frontend.
   const flattenedData = data.map((record) => flattenObject(record));
@@ -30,7 +35,10 @@ router.get("/:id", async (req, res) => {
   const { id } = req.params;
 
   // Find the restaurant with the matching id.
-  const { data } = await supabaseProvider.from("starred_restaurants").select("*").eq("id", id);
+  const { data } = await supabaseProvider
+    .from("starred_restaurants")
+    .select("*")
+    .eq("id", id);
   const restaurant = data.length > 0 ? data[0] : undefined;
 
   // If the restaurant doesn't exist, let the client know.
@@ -50,7 +58,8 @@ router.post("/", async (req, res) => {
   const { id } = body;
 
   // Find the restaurant with the matching id.
-  const { data: restaurantData } = await supabaseProvider.from("restaurants")
+  const { data: restaurantData } = await supabaseProvider
+    .from("restaurants")
     .select("*")
     .eq("id", id);
   const restaurant = restaurantData.length > 0 ? restaurantData[0] : undefined;
@@ -60,8 +69,9 @@ router.post("/", async (req, res) => {
     return;
   }
 
-  const { data, error } = await supabaseProvider.from("starred_restaurants").insert([
-    { restaurantId: id, comment: null }]).select(`
+  const { data, error } = await supabaseProvider
+    .from("starred_restaurants")
+    .insert([{ restaurantId: id, comment: null }]).select(`
 		id,
 		comment,
 		restaurants (
@@ -84,7 +94,8 @@ router.post("/", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   const { id } = req.params;
 
-  const { error } = await supabaseProvider.from("starred_restaurants")
+  const { error } = await supabaseProvider
+    .from("starred_restaurants")
     .delete()
     .match({ id: id });
 
@@ -103,7 +114,8 @@ router.put("/:id", async (req, res) => {
   const { id } = req.params;
   const { newComment } = req.body;
 
-  const { error } = await supabaseProvider.from("starred_restaurants")
+  const { error } = await supabaseProvider
+    .from("starred_restaurants")
     .update({ comment: newComment })
     .match({ id: id });
   if (error) {
